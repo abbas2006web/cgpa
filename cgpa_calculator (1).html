@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CGPA Calculator – B.Com</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --surface2: #f0f2f5;
+    --border: #dde1e8;
+    --gold: #c8920a;
+    --gold2: #e8a020;
+    --goldbg: #fff8e6;
+    --teal: #0e8f7e;
+    --tealbg: #e8f7f5;
+    --text: #1a1f2e;
+    --muted: #6b7385;
+    --red: #d9342b;
+    --redbg: #fff0ef;
+    --green: #1a7a3a;
+    --greenbg: #e8f7ed;
+    --blue: #1a56c4;
+    --radius: 12px;
+    --shadow: 0 2px 12px rgba(0,0,0,.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  header {
+    background: #fff;
+    border-bottom: 2px solid var(--border);
+    text-align: center;
+    padding: 44px 20px 28px;
+    position: relative;
+  }
+  header::before {
+    content:'';
+    position:absolute;top:0;left:0;right:0;height:4px;
+    background: linear-gradient(90deg, var(--gold) 0%, var(--gold2) 50%, var(--teal) 100%);
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+    font-weight: 900;
+    color: var(--text);
+    letter-spacing: -1px;
+    line-height: 1.1;
+  }
+  header h1 span { color: var(--gold); }
+  header .sub { color: var(--muted); margin-top: 6px; font-size: .9rem; }
+  header .creator { margin-top: 10px; font-size: .8rem; color: var(--muted); font-style: italic; }
+  header .creator strong { color: var(--gold); font-style: normal; }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 28px 16px 100px; }
+
+  .steps-bar { display:flex; gap:4px; justify-content:center; margin-bottom:28px; flex-wrap:wrap; align-items:center; }
+  .step-dot {
+    width:30px; height:30px; border-radius:50%;
+    background: var(--surface); border: 2px solid var(--border);
+    font-size:.75rem; font-weight:700; color:var(--muted);
+    display:flex; align-items:center; justify-content:center; transition:.3s;
+  }
+  .step-dot.active { border-color:var(--gold); color:var(--gold); background:var(--goldbg); }
+  .step-dot.done { border-color:var(--green); background:var(--greenbg); color:var(--green); }
+  .step-line { width:16px; height:2px; background:var(--border); border-radius:2px; }
+  .step-line.done { background:var(--green); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 24px 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    display:flex; align-items:center; gap:12px;
+    margin-bottom: 18px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sem-badge {
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold2) 100%);
+    color: #fff; font-weight: 700; font-size: .72rem;
+    padding: 4px 11px; border-radius: 20px; letter-spacing: .4px; white-space: nowrap;
+  }
+  .card-header h2 { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; color: var(--text); }
+
+  .subject-row {
+    display:grid;
+    grid-template-columns: 100px 1fr 110px;
+    gap:8px; align-items:start;
+    margin-bottom:10px;
+    padding: 9px;
+    border-radius:8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    transition: border-color .2s;
+  }
+  .subject-row:hover { border-color: #c5cad6; }
+
+  .editable-code {
+    font-size:.7rem; font-weight:600; color: var(--teal);
+    background: var(--tealbg); border: 1px solid rgba(14,143,126,.2);
+    border-radius:6px; padding:5px 6px; text-align:center;
+    width:100%; cursor:text; font-family:'DM Sans',sans-serif;
+    transition:.2s; resize:none; line-height:1.3; outline:none; display:block;
+  }
+  .editable-code:focus { border-color:var(--teal); box-shadow:0 0 0 2px rgba(14,143,126,.1); }
+  .editable-name {
+    font-size:.85rem; color:var(--muted); background: transparent;
+    border: 1px solid transparent; border-radius:6px; padding:5px 7px;
+    width:100%; cursor:text; font-family:'DM Sans',sans-serif;
+    transition:.2s; outline:none; line-height:1.4;
+  }
+  .editable-name:focus { border-color:var(--border); background:#fff; color:var(--text); box-shadow:0 0 0 2px rgba(200,146,10,.08); }
+  .edit-hint { font-size:.62rem; color:#b0b8c8; text-align:center; margin-top:2px; letter-spacing:.3px; }
+
+  .mark-col { display:flex; flex-direction:column; align-items:center; }
+  .mark-input {
+    background: #fff; border: 1.5px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    padding: 7px 10px; font-family: 'DM Sans', sans-serif;
+    font-size: .9rem; width:100%; transition: border-color .2s, box-shadow .2s;
+    text-align:center; font-weight:600;
+  }
+  .mark-input:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(200,146,10,.1); }
+  .mark-input.error { border-color:var(--red); background:var(--redbg); }
+  .mark-input.arrear { border-color:#f59e0b; background:#fffbeb; }
+  .max-mark { font-size:.68rem; color:var(--muted); text-align:center; margin-top:3px; }
+  .arrear-warning {
+    font-size:.66rem; color:#b45309; background:#fffbeb;
+    border:1px solid #f59e0b; border-radius:5px;
+    padding:2px 5px; margin-top:3px; text-align:center; display:none;
+  }
+
+  .sem-result {
+    display:flex; gap:12px; flex-wrap:wrap;
+    margin-top:16px; padding-top:14px; border-top:2px dashed var(--border);
+  }
+  .result-chip {
+    background: var(--surface2); border:1px solid var(--border);
+    border-radius:10px; padding:10px 16px; flex:1; min-width:110px; text-align:center;
+  }
+  .result-chip .label { font-size:.67rem; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; font-weight:600; }
+  .result-chip .value { font-family:'Playfair Display',serif; font-size:1.5rem; font-weight:700; color: var(--gold); margin-top:3px; }
+  .result-chip .value.pct { color: var(--teal); }
+  .result-chip .value.tot { color: var(--blue); }
+
+  .extra-subject-row {
+    display:grid; grid-template-columns: 95px 1fr 90px 34px;
+    gap:8px; align-items:center; margin-bottom:8px;
+    padding:8px; border-radius:8px;
+    background:var(--surface2); border:1px dashed var(--border);
+  }
+  .btn-add {
+    background:transparent; border:1.5px dashed var(--teal);
+    color:var(--teal); border-radius:8px; padding:7px 14px;
+    font-family:'DM Sans',sans-serif; font-size:.82rem; cursor:pointer;
+    transition:.2s; margin-top:8px; font-weight:500;
+  }
+  .btn-add:hover { background:var(--tealbg); }
+  .btn-remove {
+    background:transparent; border:1px solid #fca5a5;
+    color:var(--red); border-radius:6px; width:34px; height:34px;
+    font-size:1rem; cursor:pointer; transition:.2s;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .btn-remove:hover { background:var(--redbg); }
+
+  .overall-card {
+    background: #fff; border: 2px solid var(--gold);
+    border-radius: var(--radius); padding: 32px 24px 28px;
+    text-align:center; box-shadow: 0 4px 24px rgba(200,146,10,.1);
+  }
+  .overall-card h3 {
+    font-family:'Playfair Display',serif; color:var(--muted); font-size:.85rem;
+    letter-spacing:1.2px; text-transform:uppercase; margin-bottom:10px;
+  }
+  .overall-cgpa { font-family:'Playfair Display',serif; font-size:clamp(3rem,8vw,5rem); font-weight:900; color:var(--gold); line-height:1; }
+  .overall-pct { font-size:1rem; color:var(--teal); margin-top:6px; font-weight:500; }
+  .grade-badge {
+    display:inline-block; margin-top:12px; padding:7px 22px; border-radius:20px;
+    font-weight:600; font-size:.88rem;
+    background: var(--greenbg); color:var(--green); border:1px solid rgba(26,122,58,.25);
+  }
+  .grade-badge.reappear { background:var(--redbg); color:var(--red); border-color:rgba(217,52,43,.25); }
+  .grade-badge.second { background:#eff6ff; color:var(--blue); border-color:rgba(26,86,196,.2); }
+  .grade-badge.third { background:var(--goldbg); color:var(--gold); border-color:rgba(200,146,10,.25); }
+
+  /* FLOATING ARROW */
+  .arrow-pointer {
+    position:fixed; right:20px; bottom:100px; z-index:100;
+    display:flex; flex-direction:column; align-items:center; gap:5px;
+    cursor:pointer; animation: arrowBounce 1.8s infinite ease-in-out;
+    text-decoration:none;
+  }
+  .arrow-label {
+    background: var(--gold); color:#fff;
+    font-size:.72rem; font-weight:700; font-family:'DM Sans',sans-serif;
+    padding:5px 10px; border-radius:20px; letter-spacing:.3px;
+    white-space:nowrap; box-shadow:0 3px 12px rgba(200,146,10,.4);
+    text-align:center;
+  }
+  .arrow-circle {
+    width:34px; height:34px; border-radius:50%;
+    background:var(--gold); display:flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 12px rgba(200,146,10,.35);
+  }
+  .arrow-circle svg { display:block; }
+  @keyframes arrowBounce {
+    0%,100%{transform:translateY(0);}
+    50%{transform:translateY(9px);}
+  }
+
+  .name-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:24px; margin-bottom:24px;
+    box-shadow:var(--shadow);
+  }
+  .name-card h2 {
+    font-family:'Playfair Display',serif; font-size:1.15rem; margin-bottom:18px;
+    color:var(--text); display:flex; align-items:center; gap:8px;
+  }
+  .name-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .field-group label {
+    display:block; font-size:.75rem; color:var(--muted);
+    text-transform:uppercase; letter-spacing:.6px; margin-bottom:5px; font-weight:600;
+  }
+  .field-input {
+    background:var(--surface2); border:1.5px solid var(--border);
+    border-radius:8px; color:var(--text); padding:10px 13px; width:100%;
+    font-family:'DM Sans',sans-serif; font-size:.92rem; transition:.2s;
+  }
+  .field-input:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(200,146,10,.1); background:#fff; }
+
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:24px; justify-content:center; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold2) 100%);
+    color:#fff; border:none; border-radius:10px;
+    padding:12px 28px; font-family:'DM Sans',sans-serif;
+    font-weight:600; font-size:.92rem; cursor:pointer; transition:.2s;
+    box-shadow: 0 2px 10px rgba(200,146,10,.25);
+  }
+  .btn-primary:hover { transform:translateY(-1px); box-shadow:0 5px 18px rgba(200,146,10,.35); }
+  .btn-secondary {
+    background:#fff; color:var(--muted); border:1.5px solid var(--border);
+    border-radius:10px; padding:12px 28px; font-family:'DM Sans',sans-serif;
+    font-weight:500; font-size:.92rem; cursor:pointer; transition:.2s;
+  }
+  .btn-secondary:hover { border-color:#aab; color:var(--text); background:var(--surface2); }
+
+  .toast {
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(80px);
+    z-index:999; background:#fff; border:1px solid var(--border);
+    border-radius:10px; padding:13px 22px;
+    font-size:.88rem; color:var(--text);
+    box-shadow:0 8px 28px rgba(0,0,0,.12);
+    opacity:0; transition:.35s cubic-bezier(.34,1.56,.64,1);
+    max-width:340px; text-align:center;
+  }
+  .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+  .toast.success { border-color:rgba(26,122,58,.35); }
+  .toast.error { border-color:rgba(217,52,43,.35); }
+  .toast.warn { border-color:rgba(245,158,11,.5); background:#fffbeb; }
+
+  /* ARREAR MODAL */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.35);
+    z-index:500; display:none; align-items:center; justify-content:center; padding:20px;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:#fff; border-radius:14px; padding:28px 24px;
+    max-width:380px; width:100%; box-shadow:0 12px 40px rgba(0,0,0,.18);
+    text-align:center; border-top:4px solid #f59e0b;
+  }
+  .modal-icon { font-size:2.2rem; margin-bottom:8px; }
+  .modal h3 { font-size:1.08rem; color:var(--text); margin-bottom:8px; font-family:'Playfair Display',serif; }
+  .modal p { color:var(--muted); font-size:.87rem; line-height:1.55; margin-bottom:12px; }
+  .modal-sub { font-size:.8rem; color:#b45309; background:#fffbeb; border-radius:8px; padding:8px 12px; margin-bottom:16px; border:1px solid #f59e0b; }
+  .modal-btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .modal-btn-ok { background:var(--gold); color:#fff; border:none; border-radius:8px; padding:9px 22px; font-family:'DM Sans',sans-serif; font-weight:600; font-size:.87rem; cursor:pointer; }
+  .modal-btn-cancel { background:var(--surface2); color:var(--muted); border:1px solid var(--border); border-radius:8px; padding:9px 22px; font-family:'DM Sans',sans-serif; font-weight:500; font-size:.87rem; cursor:pointer; }
+
+  @media print {
+    body { background:#fff !important; }
+    .actions, .btn-add, .btn-remove, .arrow-pointer, .toast, .modal-overlay, .edit-hint { display:none !important; }
+    .card, .overall-card, .name-card { box-shadow:none !important; break-inside:avoid; }
+    .editable-code, .editable-name { border:none !important; background:transparent !important; }
+    .mark-input { border:1px solid #ccc !important; }
+  }
+  @media(max-width:580px){
+    .subject-row { grid-template-columns:1fr 1fr; }
+    .editable-code { grid-column:1; }
+    .editable-name { grid-column:2; }
+    .mark-col { grid-column:span 2; flex-direction:row; align-items:center; gap:8px; }
+    .extra-subject-row { grid-template-columns:1fr 1fr; }
+    .name-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎓 <span>CGPA</span> Calculator</h1>
+  <p class="sub">B.Com — 6 Semester Academic Result Tracker</p>
+  <p class="creator">Created by <strong>Abbas A</strong> · III B.Com CA</p>
+</header>
+
+<!-- FLOATING ARROW -->
+<div class="arrow-pointer" onclick="scrollToOverall()" title="View Overall CGPA">
+  <div class="arrow-label">📊 Overall CGPA</div>
+  <div class="arrow-circle">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+      <path d="M4 7l5 5 5-5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ARREAR MODAL -->
+<div class="modal-overlay" id="arrearModal">
+  <div class="modal">
+    <div class="modal-icon">⚠️</div>
+    <h3>Possible Arrear Detected</h3>
+    <p id="arrearMsg">The entered mark is below 35, which may indicate an arrear subject.</p>
+    <div class="modal-sub">Please verify: Is this your correct mark, or would you like to re-enter a revaluation / re-appear mark?</div>
+    <div class="modal-btns">
+      <button class="modal-btn-ok" onclick="closeArrear(true)">✔ Yes, mark is correct</button>
+      <button class="modal-btn-cancel" onclick="closeArrear(false)">✎ Re-enter mark</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="name-card">
+    <h2>👤 Student Information</h2>
+    <div class="name-grid">
+      <div class="field-group">
+        <label>Full Name</label>
+        <input class="field-input" id="studentName" type="text" placeholder="Enter your name" oninput="recalcAll()">
+      </div>
+      <div class="field-group">
+        <label>Class / Section</label>
+        <input class="field-input" id="studentClass" type="text" placeholder="e.g. III B.Com – Section A" oninput="recalcAll()">
+      </div>
+    </div>
+  </div>
+
+  <div class="steps-bar" id="stepsBar"></div>
+  <div id="semsContainer"></div>
+
+  <div class="overall-card" id="overallCard">
+    <h3>Overall CGPA</h3>
+    <div class="overall-cgpa" id="overallCGPA">—</div>
+    <div class="overall-pct" id="overallPct"></div>
+    <div class="grade-badge" id="gradeLabel">Enter marks to calculate</div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-primary" onclick="printPage()">🖨️ Print</button>
+    <button class="btn-primary" onclick="downloadPDF()">📥 Download PDF</button>
+    <button class="btn-secondary" onclick="resetAll()">↺ Reset All</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SEMS = [
+  {
+    num:1, label:"Semester 1",
+    subjects:[
+      {code:"147C1A", name:"Financial Accounting I", max:100},
+      {code:"147C1B", name:"Principles of Management", max:100},
+      {code:"147E1B", name:"Python Programming", max:60},
+      {code:"147E12", name:"Python Practical", max:40},
+    ],
+    cgpaDiv:30, pctDiv:3,
+  },
+  {
+    num:2, label:"Semester 2",
+    subjects:[
+      {code:"147C2A", name:"Financial Accounting II", max:100},
+      {code:"147C2B", name:"Business Law", max:100},
+      {code:"147E2A", name:"Java Programming", max:60},
+      {code:"147E21", name:"Java Practical", max:40},
+    ],
+    cgpaDiv:30, pctDiv:3,
+  },
+  {
+    num:3, label:"Semester 3",
+    subjects:[
+      {code:"247C3A", name:"Corporate Accounting I", max:100},
+      {code:"247C3B", name:"Company Law", max:100},
+      {code:"247E31", name:"Computerized Accounting Practical", max:100},
+    ],
+    cgpaDiv:30, pctDiv:3,
+  },
+  {
+    num:4, label:"Semester 4",
+    subjects:[
+      {code:"147C4A", name:"Corporate Accounting II", max:100},
+      {code:"147C4B", name:"Principles of Marketing", max:100},
+      {code:"147E42", name:"SPSS Practical", max:100},
+    ],
+    cgpaDiv:30, pctDiv:3,
+  },
+  {
+    num:5, label:"Semester 5",
+    subjects:[
+      {code:"347C5A", name:"Cost Accounting I", max:100},
+      {code:"347C5B", name:"Banking Law and Practice", max:100},
+      {code:"347C5C", name:"Income Tax Law and Practice I", max:100},
+      {code:"347C5D", name:"Auditing and Corporate Governance", max:100},
+      {code:"347E5B", name:"Research Methodology", max:100},
+      {code:"347E5C", name:"Software Engineering", max:60},
+      {code:"347E51", name:"Software Engineering & UML Practicals", max:40},
+    ],
+    cgpaDiv:60, pctDiv:6,
+  },
+  {
+    num:6, label:"Semester 6",
+    subjects:[
+      {code:"347C6A", name:"Cost Accounting II", max:100},
+      {code:"347C6B", name:"Management Accounting", max:100},
+      {code:"347C6C", name:"Income Tax Law and Practice II", max:100},
+      {code:"347E6B", name:"Project", max:100},
+      {code:"347E61", name:"R Language Practicals", max:100},
+    ],
+    cgpaDiv:50, pctDiv:5,
+  },
+];
+
+const extraSubjects = {1:[],2:[],3:[],4:[],5:[],6:[]};
+let arrearInputEl = null;
+let arrearConfirmed = {};
+
+/* ---- RENDER ---- */
+function render() {
+  const container = document.getElementById('semsContainer');
+  container.innerHTML = '';
+  const bar = document.getElementById('stepsBar');
+  bar.innerHTML = '';
+
+  SEMS.forEach((sem, idx) => {
+    if (idx > 0) {
+      const line = document.createElement('div');
+      line.className = 'step-line'; line.id = `line${sem.num}`;
+      bar.appendChild(line);
+    }
+    const dot = document.createElement('div');
+    dot.className = 'step-dot'; dot.id = `dot${sem.num}`;
+    dot.textContent = sem.num;
+    bar.appendChild(dot);
+
+    const card = document.createElement('div');
+    card.className = 'card'; card.id = `semCard${sem.num}`;
+    card.innerHTML = buildSemCard(sem);
+    container.appendChild(card);
+  });
+}
+
+function buildSemCard(sem) {
+  const rows = sem.subjects.map((s, i) => `
+    <div class="subject-row">
+      <div>
+        <textarea class="editable-code" rows="1"
+          id="code_s${sem.num}_${i}"
+          title="Click to rename subject code"
+          onchange="SEMS[${sem.num-1}].subjects[${i}].code=this.value">${s.code}</textarea>
+        <div class="edit-hint">✎ edit code</div>
+      </div>
+      <div>
+        <input class="editable-name" type="text"
+          id="name_s${sem.num}_${i}"
+          value="${s.name}"
+          title="Click to rename subject"
+          onchange="SEMS[${sem.num-1}].subjects[${i}].name=this.value">
+        <div class="edit-hint">✎ edit name</div>
+      </div>
+      <div class="mark-col">
+        <input class="mark-input" type="number" min="0" max="${s.max}"
+          id="s${sem.num}_${i}" placeholder="—"
+          oninput="recalcAll()"
+          onblur="checkArrear(this, ${s.max}, 's${sem.num}_${i}')">
+        <div class="max-mark">/ ${s.max}</div>
+        <div class="arrear-warning" id="aw_s${sem.num}_${i}">⚠ Arrear</div>
+      </div>
+    </div>`).join('');
+
+  return `
+  <div class="card-header">
+    <span class="sem-badge">SEM ${sem.num}</span>
+    <h2>${sem.label}</h2>
+  </div>
+  ${rows}
+  <div id="extra_${sem.num}"></div>
+  <button class="btn-add" onclick="addExtra(${sem.num})">＋ Add Subject</button>
+  <div class="sem-result">
+    <div class="result-chip">
+      <div class="label">Total Marks</div>
+      <div class="value tot" id="total_${sem.num}">—</div>
+    </div>
+    <div class="result-chip">
+      <div class="label">CGPA</div>
+      <div class="value" id="cgpa_${sem.num}">—</div>
+    </div>
+    <div class="result-chip">
+      <div class="label">Percentage</div>
+      <div class="value pct" id="pct_${sem.num}">—</div>
+    </div>
+  </div>`;
+}
+
+function renderExtraRows(semNum) {
+  const cont = document.getElementById(`extra_${semNum}`);
+  if (!cont) return;
+  cont.innerHTML = extraSubjects[semNum].map((e, i) => `
+    <div class="extra-subject-row">
+      <input class="editable-code" style="height:34px;" type="text"
+        placeholder="Code" value="${e.code||''}"
+        oninput="extraSubjects[${semNum}][${i}].code=this.value;recalcAll()">
+      <input class="editable-name" style="border:1.5px solid #dde1e8;border-radius:6px;padding:7px 9px;" type="text"
+        placeholder="Subject Name" value="${e.name||''}"
+        oninput="extraSubjects[${semNum}][${i}].name=this.value;recalcAll()">
+      <div class="mark-col">
+        <input class="mark-input" type="number" min="0" max="${e.max}"
+          placeholder="Mark" value="${e.mark!==null&&e.mark!==undefined?e.mark:''}"
+          oninput="extraSubjects[${semNum}][${i}].mark=parseFloat(this.value)||null;recalcAll()"
+          onblur="checkArrearExtra(this,${e.max},${semNum},${i})">
+        <div class="max-mark">/ ${e.max}</div>
+      </div>
+      <button class="btn-remove" onclick="removeExtra(${semNum},${i})">✕</button>
+    </div>`).join('');
+}
+
+function addExtra(semNum) {
+  const max = prompt(`Max marks for new subject (Semester ${semNum})?`, "100");
+  if (!max || isNaN(+max) || +max<=0) return;
+  extraSubjects[semNum].push({code:'',name:'',max:+max,mark:null});
+  renderExtraRows(semNum);
+  recalcAll();
+}
+
+function removeExtra(semNum, idx) {
+  extraSubjects[semNum].splice(idx,1);
+  renderExtraRows(semNum);
+  recalcAll();
+}
+
+/* ---- ARREAR ---- */
+function checkArrear(input, max, id) {
+  const v = parseFloat(input.value);
+  if (!isNaN(v) && (v<0||v>max)) {
+    input.classList.add('error');
+    showToast(`⚠️ Mark must be between 0 and ${max}`, 'error');
+    return;
+  }
+  input.classList.remove('error');
+  const awEl = document.getElementById(`aw_${id}`);
+  if (!isNaN(v) && v<35) {
+    if (!arrearConfirmed[id]) {
+      arrearInputEl = {el:input, id, awEl};
+      document.getElementById('arrearMsg').textContent =
+        `Mark entered: ${v} — this is below 35, which may indicate an arrear for this subject.`;
+      document.getElementById('arrearModal').classList.add('open');
+    } else {
+      if(awEl) awEl.style.display='block';
+      input.classList.add('arrear');
+    }
+  } else {
+    arrearConfirmed[id]=false;
+    if(awEl) awEl.style.display='none';
+    input.classList.remove('arrear');
+  }
+}
+
+function checkArrearExtra(input, max, semNum, idx) {
+  const v = parseFloat(input.value);
+  if (!isNaN(v)&&(v<0||v>max)){input.classList.add('error');showToast(`⚠️ Mark must be between 0 and ${max}`,'error');return;}
+  input.classList.remove('error');
+  if (!isNaN(v)&&v<35){
+    showToast(`⚠️ Mark ${v} is below 35 — possible arrear. Please verify.`,'warn');
+    input.classList.add('arrear');
+  } else { input.classList.remove('arrear'); }
+}
+
+function closeArrear(confirmed) {
+  document.getElementById('arrearModal').classList.remove('open');
+  if (!arrearInputEl) return;
+  const {el, id, awEl} = arrearInputEl;
+  if (confirmed) {
+    arrearConfirmed[id]=true;
+    if(awEl) awEl.style.display='block';
+    el.classList.add('arrear'); el.classList.remove('error');
+    showToast('✅ Mark accepted and calculated as entered.','success');
+    recalcAll();
+  } else {
+    el.value=''; el.classList.remove('arrear','error');
+    if(awEl) awEl.style.display='none';
+    arrearConfirmed[id]=false;
+    el.focus();
+    showToast('Please re-enter the correct / revaluation mark.','warn');
+    recalcAll();
+  }
+  arrearInputEl=null;
+}
+
+/* ---- CALC ---- */
+function getVal(id) {
+  const el = document.getElementById(id);
+  if(!el||el.value===''||el.value===null) return null;
+  return parseFloat(el.value);
+}
+
+function recalcAll() {
+  let sumCGPA=0, countSem=0;
+  SEMS.forEach((sem, idx) => {
+    let total=0, hasAll=true;
+    sem.subjects.forEach((s,i)=>{
+      const v=getVal(`s${sem.num}_${i}`);
+      if(v===null){hasAll=false;return;}
+      total+=v;
+    });
+    extraSubjects[sem.num].forEach(e=>{
+      if(e.mark===null||e.mark===undefined){hasAll=false;return;}
+      total+=+e.mark;
+    });
+
+    const extraMax=extraSubjects[sem.num].reduce((a,b)=>a+(+b.max||0),0);
+    const cgpaDiv=sem.cgpaDiv+extraMax/10;
+    const pctDiv=sem.pctDiv+extraSubjects[sem.num].length;
+
+    const totalEl=document.getElementById(`total_${sem.num}`);
+    const cgpaEl=document.getElementById(`cgpa_${sem.num}`);
+    const pctEl=document.getElementById(`pct_${sem.num}`);
+    const dot=document.getElementById(`dot${sem.num}`);
+    const line=document.getElementById(`line${sem.num}`);
+
+    if(!hasAll){
+      if(totalEl)totalEl.textContent='—';
+      if(cgpaEl)cgpaEl.textContent='—';
+      if(pctEl)pctEl.textContent='—';
+      if(dot)dot.className='step-dot active';
+      if(line)line.className='step-line';
+      return;
+    }
+    const cgpa=(total/cgpaDiv).toFixed(2);
+    const pct=(total/pctDiv).toFixed(2);
+    if(totalEl)totalEl.textContent=total;
+    if(cgpaEl)cgpaEl.textContent=cgpa;
+    if(pctEl)pctEl.textContent=pct+'%';
+    if(dot)dot.className='step-dot done';
+    if(line)line.className='step-line done';
+    sumCGPA+=parseFloat(cgpa);
+    countSem++;
+  });
+
+  const oEl=document.getElementById('overallCGPA');
+  const pEl=document.getElementById('overallPct');
+  const gEl=document.getElementById('gradeLabel');
+  if(countSem===0){
+    oEl.textContent='—';pEl.textContent='';
+    gEl.textContent='Enter marks to calculate';gEl.className='grade-badge';
+  } else {
+    const overall=(sumCGPA/countSem).toFixed(2);
+    const overallPct=(parseFloat(overall)*10).toFixed(2);
+    oEl.textContent=overall;
+    pEl.textContent=`≈ ${overallPct}%  |  Based on ${countSem} semester${countSem>1?'s':''}`;
+    const {label,cls}=gradeInfo(parseFloat(overall));
+    gEl.textContent=label; gEl.className=`grade-badge ${cls}`;
+  }
+}
+
+function gradeInfo(cgpa) {
+  if(cgpa>=9.5) return{label:'🏆 O+  —  First Class Exemplary',cls:''};
+  if(cgpa>=9.0) return{label:'🏆 O  —  First Class Exemplary',cls:''};
+  if(cgpa>=8.5) return{label:'🥇 D++  —  First Class with Distinction',cls:''};
+  if(cgpa>=8.0) return{label:'🥇 D+  —  First Class with Distinction',cls:''};
+  if(cgpa>=7.5) return{label:'🥇 D  —  First Class with Distinction',cls:''};
+  if(cgpa>=7.0) return{label:'⭐ A++  —  First Class',cls:''};
+  if(cgpa>=6.5) return{label:'⭐ A+  —  First Class',cls:''};
+  if(cgpa>=6.0) return{label:'⭐ A  —  First Class',cls:''};
+  if(cgpa>=5.5) return{label:'📘 B+  —  Second Class',cls:'second'};
+  if(cgpa>=5.0) return{label:'📘 B  —  Second Class',cls:'second'};
+  if(cgpa>=4.5) return{label:'📗 C+  —  Third Class',cls:'third'};
+  if(cgpa>=4.0) return{label:'📗 C  —  Third Class',cls:'third'};
+  return{label:'⚠️ U  —  Re-appear',cls:'reappear'};
+}
+
+function scrollToOverall() {
+  document.getElementById('overallCard').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function printPage() { window.print(); }
+
+async function downloadPDF() {
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const name=document.getElementById('studentName').value||'Student';
+  const cls=document.getElementById('studentClass').value||'—';
+  const gold=[200,146,10],teal=[14,143,126],grey=[110,110,120],dark=[26,31,46],light=[240,242,245];
+  const W=210,PL=15,PR=15;
+
+  doc.setFillColor(...dark); doc.rect(0,0,W,34,'F');
+  doc.setFillColor(...gold); doc.rect(0,34,W,2,'F');
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(18);doc.setTextColor(...gold);
+  doc.text('CGPA CALCULATOR – B.Com',W/2,14,{align:'center'});
+  doc.setFontSize(9);doc.setTextColor(180,185,200);
+  doc.text('6-Semester Academic Report',W/2,22,{align:'center'});
+  doc.setFontSize(7.5);doc.setTextColor(140,145,160);
+  doc.text('Created by Abbas A · III B.Com CA',W/2,29,{align:'center'});
+
+  doc.setFillColor(...light);doc.roundedRect(PL,38,W-PL-PR,16,2,2,'F');
+  doc.setFontSize(9);doc.setTextColor(...dark);doc.setFont('helvetica','bold');
+  doc.text('Name: ',PL+4,45);doc.setFont('helvetica','normal');doc.text(name,PL+18,45);
+  doc.setFont('helvetica','bold');doc.text('Class: ',PL+4,51);doc.setFont('helvetica','normal');doc.text(cls,PL+18,51);
+  doc.setFontSize(7);doc.setTextColor(...grey);
+  doc.text(`Generated: ${new Date().toLocaleString()}`,W-PR-2,51,{align:'right'});
+
+  let y=60;
+  SEMS.forEach(sem=>{
+    const cgpaText=document.getElementById(`cgpa_${sem.num}`).textContent;
+    const pctText=document.getElementById(`pct_${sem.num}`).textContent;
+    const totalText=document.getElementById(`total_${sem.num}`).textContent;
+    if(cgpaText==='—') return;
+    if(y>255){doc.addPage();y=14;}
+
+    doc.setFillColor(...light);doc.roundedRect(PL,y,W-PL-PR,8,1.5,1.5,'F');
+    doc.setFillColor(...gold);doc.roundedRect(PL,y,20,8,1.5,1.5,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(7);
+    doc.setTextColor(255,255,255);doc.text(`SEM ${sem.num}`,PL+3.5,y+5.5);
+    doc.setTextColor(...dark);doc.text(sem.label.toUpperCase(),PL+23,y+5.5);
+    y+=10;
+
+    const allSubs=[...sem.subjects.map((s,i)=>({
+      code:document.getElementById(`code_s${sem.num}_${i}`)?.value||s.code,
+      name:document.getElementById(`name_s${sem.num}_${i}`)?.value||s.name,
+      max:s.max, mark:getVal(`s${sem.num}_${i}`)
+    })),...extraSubjects[sem.num].map(e=>({code:e.code,name:e.name,max:e.max,mark:e.mark}))];
+
+    allSubs.forEach(s=>{
+      if(y>272){doc.addPage();y=14;}
+      doc.setFontSize(7.5);
+      doc.setTextColor(...teal);doc.setFont('helvetica','bold');
+      doc.text(String(s.code||''),PL+1,y+4);
+      doc.setTextColor(80,85,100);doc.setFont('helvetica','normal');
+      const nm=String(s.name||'');
+      doc.text(nm.length>52?nm.slice(0,50)+'…':nm,PL+26,y+4);
+      const mStr=s.mark!==null&&s.mark!==undefined?`${s.mark} / ${s.max}`:`— / ${s.max}`;
+      doc.setTextColor(...dark);doc.setFont('helvetica','bold');
+      doc.text(mStr,W-PR-2,y+4,{align:'right'});
+      y+=6.5;
+    });
+
+    doc.setFillColor(230,240,255);doc.roundedRect(PL,y,W-PL-PR,10,1.5,1.5,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(8);
+    doc.setTextColor(...grey);doc.text('Total:',PL+3,y+4);doc.setTextColor(...dark);doc.text(totalText,PL+16,y+4);
+    doc.setTextColor(...grey);doc.text('CGPA:',PL+40,y+4);doc.setTextColor(...gold);doc.text(cgpaText,PL+52,y+4);
+    doc.setTextColor(...grey);doc.text('Percentage:',PL+80,y+4);doc.setTextColor(...teal);doc.text(pctText,PL+106,y+4);
+    y+=14;
+  });
+
+  const oCGPA=document.getElementById('overallCGPA').textContent;
+  const oPct=document.getElementById('overallPct').textContent;
+  const grade=document.getElementById('gradeLabel').textContent;
+  if(y>245){doc.addPage();y=14;}
+  y+=4;
+  doc.setFillColor(255,251,230);doc.roundedRect(PL,y,W-PL-PR,30,3,3,'F');
+  doc.setDrawColor(...gold);doc.setLineWidth(.6);doc.roundedRect(PL,y,W-PL-PR,30,3,3,'S');
+  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...grey);
+  doc.text('OVERALL CGPA',W/2,y+7,{align:'center'});
+  doc.setFontSize(24);doc.setTextColor(...gold);doc.text(oCGPA,W/2,y+20,{align:'center'});
+  doc.setFontSize(8);doc.setTextColor(...teal);doc.text(oPct,W/2,y+27,{align:'center'});
+  doc.setFontSize(7.5);doc.setTextColor(60,120,60);doc.text(grade,W/2,y+34,{align:'center'});
+
+  const fileName=`CGPA_${name.replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.pdf`;
+  doc.save(fileName);
+  showToast('✅ PDF downloaded successfully!','success');
+}
+
+function resetAll() {
+  if(!confirm('Reset all entered marks and data?')) return;
+  Object.keys(extraSubjects).forEach(k=>extraSubjects[k]=[]);
+  arrearConfirmed={};
+  render();
+  document.getElementById('studentName').value='';
+  document.getElementById('studentClass').value='';
+  recalcAll();
+  showToast('All fields cleared.','');
+}
+
+function showToast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast ${type} show`;
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>{t.className=`toast ${type}`;},3500);
+}
+
+render();
+recalcAll();
+</script>
+</body>
+</html>
